@@ -1,0 +1,331 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NTALK23 Final</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#000;color:white;overflow-x:hidden;}
+.hidden{display:none !important;}
+/* LOGIN */
+#loginScreen{height:100vh;display:flex;flex-direction:column;gap:15px;justify-content:center;align-items:center;background:#000;}
+#loginScreen input{width:260px;padding:12px;border:none;border-radius:8px;background:#222;color:white;}
+#loginScreen button{padding:12px 25px;border:none;border-radius:8px;background:#ff004f;color:white;cursor:pointer;}
+/* TOPBAR */
+.topbar{background:#111;padding:12px;display:flex;justify-content:space-between;align-items:center;}
+.topbar img{width:40px;height:40px;border-radius:50%;cursor:pointer;}
+/* SEARCH */
+#searchBar{width:90%;max-width:400px;padding:8px 12px;margin:10px auto;display:block;border-radius:8px;border:none;background:#222;color:white;}
+#searchResults{position:absolute;top:60px;left:50%;transform:translateX(-50%);background:#111;width:90%;max-width:400px;border-radius:8px;overflow:hidden;display:none;flex-direction:column;z-index:100;}
+#searchResults div{padding:10px;border-bottom:1px solid #222;cursor:pointer;}
+#searchResults div:hover{background:#222;}
+/* FEED */
+.feed{padding-bottom:100px;display:flex;flex-direction:column;align-items:center;}
+.video-card{width:100%;max-width:500px;height:90vh;margin-bottom:20px;background:#111;border-radius:12px;overflow:hidden;position:relative;}
+.video-card video{width:100%;height:100%;object-fit:cover;cursor:pointer;}
+.actions{position:absolute;right:15px;bottom:100px;display:flex;flex-direction:column;gap:15px;}
+.action-btn{cursor:pointer;font-size:26px;display:flex;justify-content:center;align-items:center;}
+/* PERFIL */
+.profile-page{padding:20px;display:flex;flex-direction:column;align-items:center;background:#000;height:100vh;overflow-y:auto;}
+.profile-header{text-align:center;position:relative;width:100%;}
+.profile-header img{width:110px;height:110px;border-radius:50%;}
+.profile-stats{display:flex;justify-content:space-around;margin-top:15px;width:100%;}
+.profile-stats div{text-align:center;}
+#subscribeBtn{background:#ff004f;padding:10px 20px;border-radius:10px;display:inline-block;cursor:pointer;margin-top:10px;}
+.video-grid{margin-top:20px;display:flex;flex-direction:column;gap:20px;width:100%;max-width:500px;}
+.video-grid .video-card{height:400px;border-radius:12px;}
+.video-grid video{width:100%;height:100%;object-fit:cover;border-radius:12px;cursor:pointer;}
+/* MODAL COMENTARIOS */
+.modal.hidden{display:none;}
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;justify-content:center;align-items:center;z-index:100;}
+.modal-content{background:#1c1c1c;padding:20px;width:85%;border-radius:12px;position:relative;}
+#commentInput{width:100%;padding:10px;margin:10px 0;border-radius:6px;border:none;background:#333;color:white;}
+#postComment{width:100%;padding:10px;border:none;border-radius:6px;background:#ff004f;color:white;cursor:pointer;}
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;background:#111;padding:10px;display:flex;justify-content:space-around;}
+.bottom-nav button{background:none;border:none;color:white;font-size:26px;cursor:pointer;}
+#notification{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#ff004f;padding:12px 20px;border-radius:10px;display:none;color:white;font-weight:bold;z-index:1000;}
+</style>
+</head>
+<body>
+
+<div id="notification"></div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+    <input type="text" id="usernameInput" placeholder="Nombre de perfil">
+    <input type="password" id="passwordInput" placeholder="Contraseña">
+    <input type="file" id="avatarInput" accept="image/*">
+    <button id="loginBtn">Entrar / Registrar</button>
+</div>
+
+<!-- APP -->
+<div id="mainApp" class="hidden">
+
+<header class="topbar">
+    <h3>NTALK23</h3>
+    <img id="profileLogo" src="">
+</header>
+
+<input type="text" id="searchBar" placeholder="Buscar usuarios">
+<div id="searchResults"></div>
+
+<main id="feedContainer" class="feed"></main>
+
+<!-- PERFIL -->
+<div id="profilePage" class="profile-page hidden">
+    <div class="profile-header">
+        <img id="profileAvatar">
+        <h2 id="profileNameDisplay"></h2>
+        <div id="subscribeBtn">💲 Seguir</div>
+    </div>
+
+    <div class="profile-stats">
+        <div>
+            <h3 id="followersCount">0</h3>
+            <p>Seguidores</p>
+        </div>
+        <div>
+            <h3 id="likesCount">0</h3>
+            <p>Likes</p>
+        </div>
+        <div>
+            <h3 id="followingCount">0</h3>
+            <p>Seguidos</p>
+        </div>
+    </div>
+
+    <h3 style="margin-top:20px;">Videos</h3>
+    <div id="videoGrid" class="video-grid"></div>
+</div>
+
+<!-- MODAL COMENTARIOS -->
+<div id="commentModal" class="modal hidden">
+    <div class="modal-content">
+        <span id="closeModal" style="position:absolute;top:10px;right:15px;font-size:25px;cursor:pointer;">×</span>
+        <div id="commentList"></div>
+        <input type="text" id="commentInput" placeholder="Escribe un comentario...">
+        <button id="postComment">Enviar</button>
+    </div>
+</div>
+
+<nav class="bottom-nav">
+    <button id="homeBtn">🏠</button>
+    <button id="uploadBtn">➕</button>
+    <button id="profileBtn">👤</button>
+    <input type="file" id="videoInput" accept="video/*" hidden>
+</nav>
+
+<script>
+let username="", avatarURL="", userObj=null;
+let usersDB=JSON.parse(localStorage.getItem("ntalk_users")||"[]");
+
+const loginBtn=document.getElementById("loginBtn");
+const usernameInput=document.getElementById("usernameInput");
+const passwordInput=document.getElementById("passwordInput");
+const avatarInput=document.getElementById("avatarInput");
+const loginScreen=document.getElementById("loginScreen");
+const mainApp=document.getElementById("mainApp");
+const profileLogo=document.getElementById("profileLogo");
+const profileAvatar=document.getElementById("profileAvatar");
+const profileNameDisplay=document.getElementById("profileNameDisplay");
+const subscribeBtn=document.getElementById("subscribeBtn");
+const followersCount=document.getElementById("followersCount");
+const likesCount=document.getElementById("likesCount");
+const followingCount=document.getElementById("followingCount");
+const feedContainer=document.getElementById("feedContainer");
+const profilePage=document.getElementById("profilePage");
+const videoGrid=document.getElementById("videoGrid");
+const videoInput=document.getElementById("videoInput");
+const uploadBtn=document.getElementById("uploadBtn");
+const commentModal=document.getElementById("commentModal");
+const closeModal=document.getElementById("closeModal");
+const commentList=document.getElementById("commentList");
+const commentInput=document.getElementById("commentInput");
+const postComment=document.getElementById("postComment");
+const notification=document.getElementById("notification");
+const searchBar=document.getElementById("searchBar");
+const searchResults=document.getElementById("searchResults");
+
+let currentVideoIndex=null;
+
+/* UTILIDADES */
+function saveUsersDB(){localStorage.setItem("ntalk_users",JSON.stringify(usersDB));}
+function showNotification(msg){notification.textContent=msg;notification.style.display="block";setTimeout(()=>notification.style.display="none",3000);}
+
+/* SESION AUTOMATICA */
+window.onload=()=>{
+    const lastUser=JSON.parse(localStorage.getItem("ntalk_lastUser"));
+    if(lastUser){
+        userObj=usersDB.find(u=>u.username===lastUser.username);
+        if(userObj){
+            username=userObj.username;
+            avatarURL=userObj.avatar;
+            afterLogin();
+        }
+    }
+};
+
+/* LOGIN */
+loginBtn.onclick=()=>{
+    const name=usernameInput.value.trim();
+    const pass=passwordInput.value.trim();
+    if(!name||!pass){alert("Completa usuario y contraseña");return;}
+    const file=avatarInput.files[0];
+    let existing=usersDB.find(u=>u.username===name);
+    if(existing){
+        if(existing.password!==pass){alert("Contraseña incorrecta");return;}
+        userObj=existing;
+        username=userObj.username;
+        avatarURL=userObj.avatar;
+    }else{
+        if(!file){alert("Selecciona una foto para registrarte");return;}
+        const reader=new FileReader();
+        reader.onload=()=>{
+            avatarURL=reader.result;
+            userObj={username:name,password:pass,avatar:avatarURL,videos:[],followers:0,likes:0,following:0};
+            usersDB.push(userObj);
+            saveUsersDB();
+            afterLogin();
+        };
+        reader.readAsDataURL(file);
+        return;
+    }
+    afterLogin();
+};
+
+function afterLogin(){
+    profileLogo.src=avatarURL;
+    profileAvatar.src=avatarURL;
+    profileNameDisplay.textContent=username;
+    loginScreen.classList.add("hidden");
+    mainApp.classList.remove("hidden");
+    localStorage.setItem("ntalk_lastUser",JSON.stringify({username,userObj}));
+    showFeed();
+}
+
+/* MOSTRAR VISTAS */
+function showFeed(){
+    profilePage.classList.add("hidden");
+    feedContainer.classList.remove("hidden");
+    renderFeed();
+}
+function showProfile(){
+    profilePage.classList.remove("hidden");
+    feedContainer.classList.add("hidden");
+    renderProfileVideos();
+}
+
+/* SUBIR VIDEO */
+uploadBtn.onclick=()=>videoInput.click();
+videoInput.onchange=(e)=>{
+    const file=e.target.files[0];
+    if(!file) return;
+    const url=URL.createObjectURL(file);
+    const newVideo={src:url,likes:0,liked:false,comments:[]};
+    userObj.videos.unshift(newVideo);
+    saveUsersDB();
+    renderFeed();
+    renderProfileVideos();
+};
+
+/* AUTOPLAY */
+function enableAutoPlay(video){
+    const observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{if(entry.isIntersecting) video.play();else video.pause();});
+    },{threshold:0.65});
+    observer.observe(video);
+}
+
+/* FEED */
+function renderFeed(){
+    feedContainer.innerHTML="";
+    userObj.videos.forEach((video,i)=>{
+        const div=document.createElement("div");
+        div.className="video-card";
+        const videoElement=document.createElement("video");
+        videoElement.src=video.src; videoElement.muted=false; videoElement.controls=false; videoElement.setAttribute("playsinline","");
+        enableAutoPlay(videoElement);
+        videoElement.onclick=()=>{showFeed();};
+
+        const actions=document.createElement("div"); actions.className="actions";
+
+        const likeBtn=document.createElement("span"); likeBtn.className="action-btn"; likeBtn.textContent=`❤️ ${video.likes}`;
+        likeBtn.onclick=()=>{if(!video.liked){video.liked=true;video.likes++;userObj.likes++;likesCount.textContent=userObj.likes;likeBtn.textContent=`❤️ ${video.likes}`;saveUsersDB();showNotification("¡Nuevo like!");}};
+
+        const commentBtn=document.createElement("span"); commentBtn.className="action-btn"; commentBtn.textContent="💬"; commentBtn.onclick=()=>openComments(i);
+
+        const followBtn=document.createElement("span"); followBtn.className="action-btn"; followBtn.textContent="💲"; followBtn.onclick=()=>subscribeUser(userObj);
+
+        actions.appendChild(likeBtn); actions.appendChild(commentBtn); actions.appendChild(followBtn);
+        div.appendChild(videoElement); div.appendChild(actions);
+        feedContainer.appendChild(div);
+    });
+}
+
+/* COMENTARIOS */
+function openComments(index){currentVideoIndex=index;commentModal.classList.remove("hidden");renderComments();}
+function renderComments(){commentList.innerHTML="";userObj.videos[currentVideoIndex].comments.forEach(c=>{const p=document.createElement("p");p.textContent=c;commentList.appendChild(p);});}
+postComment.onclick=()=>{const text=commentInput.value.trim();if(!text) return;userObj.videos[currentVideoIndex].comments.push(text);commentInput.value="";renderComments();saveUsersDB();showNotification("Nuevo comentario");};
+closeModal.onclick=()=>commentModal.classList.add("hidden");
+
+/* PERFIL */
+function renderProfileVideos(){
+    videoGrid.innerHTML="";
+    userObj.videos.forEach((v,i)=>{
+        const div=document.createElement("div"); div.className="video-card";
+        const vid=document.createElement("video"); vid.src=v.src; vid.muted=false; vid.controls=false; vid.setAttribute("playsinline","");
+        enableAutoPlay(vid);
+        vid.onclick=()=>{showFeed();};
+        div.appendChild(vid);
+        videoGrid.appendChild(div);
+    });
+}
+
+function subscribeUser(target){
+    if(userObj.username===target.username){showNotification("No puedes seguirte a ti mismo");return;}
+    if(!target.followers) target.followers=0;
+    target.followers++;
+    userObj.following++;
+    followersCount.textContent=target.followers;
+    followingCount.textContent=userObj.following;
+    saveUsersDB();
+    showNotification("¡Seguiste al usuario!");
+}
+
+/* NAVEGACION */
+profileLogo.onclick=()=>showProfile();
+document.getElementById("profileBtn").onclick=()=>showProfile();
+document.getElementById("homeBtn").onclick=()=>showFeed();
+
+/* BUSQUEDA */
+searchBar.oninput=()=>{
+    const query=searchBar.value.toLowerCase();
+    if(!query){searchResults.style.display="none";return;}
+    const results=usersDB.filter(u=>u.username.toLowerCase().includes(query));
+    searchResults.innerHTML="";
+    results.forEach(u=>{
+        const div=document.createElement("div");
+        div.textContent=u.username;
+        div.onclick=()=>{
+            profileAvatar.src=u.avatar;
+            profileNameDisplay.textContent=u.username;
+            videoGrid.innerHTML="";
+            u.videos.forEach(v=>{
+                const vid=document.createElement("video");
+                vid.src=v.src;
+                vid.muted=false; vid.controls=false; vid.setAttribute("playsinline","");
+                enableAutoPlay(vid);
+                videoGrid.appendChild(vid);
+            });
+            showProfile();
+            searchResults.style.display="none";
+        };
+        searchResults.appendChild(div);
+    });
+    searchResults.style.display=results.length?"flex":"none";
+};
+</script>
+</body>
+</html>
